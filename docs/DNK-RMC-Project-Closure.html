@@ -1,0 +1,386 @@
+<title>DNK RMC Closure Certificate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+:root{
+  --brand:#14508c;
+  --brand-deep:#0e3a67;
+  --gold:#b8860b;
+  --ink:#16202b;
+  --ink-2:#41505f;
+  --ink-3:#6b7a8a;
+  --ground:#f4f5f7;
+  --panel:#ffffff;
+  --panel-2:#eef1f5;
+  --rule:#d6dae0;
+  --rule-strong:#b3bcc7;
+  --ok:#1f7a4d;
+  --ok-bg:#e6f3ec;
+  --shadow:0 1px 2px rgba(22,32,43,.05),0 12px 32px -18px rgba(22,32,43,.35);
+  --display:"Archivo","Segoe UI",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --brand:#5a9fdd; --brand-deep:#9ec9ee; --gold:#e0a92e;
+    --ink:#e8edf3; --ink-2:#aebbc9; --ink-3:#8494a5;
+    --ground:#10161d; --panel:#171f28; --panel-2:#1e2833;
+    --rule:#2c3844; --rule-strong:#3d4c5b;
+    --ok:#6cc493; --ok-bg:#16301f;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --brand:#5a9fdd; --brand-deep:#9ec9ee; --gold:#e0a92e;
+  --ink:#e8edf3; --ink-2:#aebbc9; --ink-3:#8494a5;
+  --ground:#10161d; --panel:#171f28; --panel-2:#1e2833;
+  --rule:#2c3844; --rule-strong:#3d4c5b;
+  --ok:#6cc493; --ok-bg:#16301f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -18px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.sheet{max-width:920px;margin:0 auto;padding:0 20px 80px}
+
+.masthead{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--brand);border-radius:3px;margin-top:34px;padding:34px 38px 30px;box-shadow:var(--shadow)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--brand);font-weight:600}
+.masthead h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5vw,44px);line-height:1.08;letter-spacing:-.02em;margin:12px 0 6px;text-wrap:balance;color:var(--ink)}
+.masthead .sub{font-size:16px;color:var(--ink-2);margin:0;max-width:62ch}
+.parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:28px;padding-top:24px;border-top:1px solid var(--rule)}
+.party .role{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:7px}
+.party .nm{font-family:var(--display);font-weight:700;font-size:17px;color:var(--ink);line-height:1.25}
+.party address{font-style:normal;font-size:13.5px;color:var(--ink-2);line-height:1.6;margin-top:5px}
+.party .mono{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:18px 0 0}
+.meta div{background:var(--panel);padding:13px 16px;border:1px solid var(--rule);margin:0 -1px -1px 0}
+.meta dt{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.meta dd{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink);font-family:var(--mono)}
+.meta dd a{color:var(--brand);text-decoration:none;border-bottom:1px solid var(--rule-strong)}
+.meta dd a:hover{border-bottom-color:var(--brand)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);border-radius:2px;padding:2px 9px;font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.04em}
+
+section{margin-top:44px}
+h2{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.01em;color:var(--ink);margin:0 0 4px;display:flex;align-items:baseline;gap:12px;text-wrap:balance}
+h2 .no{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--brand);letter-spacing:.08em;flex:none}
+.lede{color:var(--ink-2);margin:0 0 18px;max-width:70ch;font-size:14.5px}
+
+.deftable{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--rule);border-radius:3px;overflow:hidden;font-size:14px}
+.deftable th,.deftable td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--rule);vertical-align:top}
+.deftable tr:last-child th,.deftable tr:last-child td{border-bottom:0}
+.deftable th{width:230px;font-weight:600;color:var(--ink-3);font-size:12.5px;font-family:var(--mono);letter-spacing:.02em;background:var(--panel-2)}
+.deftable td{color:var(--ink)}
+.deftable td.mono{font-family:var(--mono);font-size:13px}
+
+.grouphead{display:flex;align-items:center;gap:12px;margin:22px 0 10px}
+.grouphead .gname{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);font-weight:600;flex:none}
+.grouphead .gline{height:1px;background:var(--rule);flex:1}
+.grouphead .gcount{font-family:var(--mono);font-size:11px;color:var(--ink-3);flex:none}
+.mods{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.mods li{background:var(--panel);padding:12px 16px;border:1px solid var(--rule);margin:0 -1px -1px 0}
+.mods .m-nm{font-weight:600;font-size:14px;color:var(--ink)}
+.mods .m-d{font-size:13px;color:var(--ink-2);margin-top:2px;line-height:1.5}
+
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.checks li{display:grid;grid-template-columns:auto 1fr;gap:11px;align-items:start;font-size:14.5px;color:var(--ink)}
+.checks .tick{color:var(--ok);font-weight:700;font-family:var(--mono);line-height:1.5}
+.checks span.d{color:var(--ink-2)}
+
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:6px}
+.figs div{background:var(--panel);padding:16px;border:1px solid var(--rule);margin:0 -1px -1px 0}
+.figs .v{font-family:var(--display);font-weight:700;font-size:26px;color:var(--brand);line-height:1;font-variant-numeric:tabular-nums}
+.figs .k{font-size:12.5px;color:var(--ink-2);margin-top:6px;line-height:1.4}
+
+.declare{background:var(--panel);border:1px solid var(--rule-strong);border-radius:3px;padding:28px 30px;box-shadow:var(--shadow)}
+.declare p{margin:0 0 14px;font-size:14.5px;color:var(--ink);max-width:74ch}
+.declare p:last-of-type{margin-bottom:0}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px;margin-top:30px;padding-top:26px;border-top:1px solid var(--rule)}
+.sig .for{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.sigmark{font-family:var(--display);font-weight:700;font-size:25px;letter-spacing:-.01em;color:var(--brand-deep);margin:16px 0 0;transform:rotate(-1.2deg);transform-origin:left center}
+.sigmark .seal{display:inline-block;color:var(--gold);font-size:15px;vertical-align:super;margin-left:5px}
+.sigrule{height:1px;background:var(--rule-strong);margin:12px 0 9px}
+.sigline{height:34px}
+.sig .nm{font-weight:600;font-size:14px;color:var(--ink)}
+.sig .ds{font-size:13px;color:var(--ink-2);margin-top:2px}
+.sig .dt{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:8px}
+.stamp{margin-top:26px;display:flex;align-items:center;gap:13px;padding-top:20px;border-top:1px dashed var(--rule)}
+.stamp .ring{width:52px;height:52px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;text-align:center;font-family:var(--mono);font-size:8px;font-weight:600;color:var(--gold);letter-spacing:.06em;line-height:1.25;flex:none}
+.stamp .txt{font-size:12.5px;color:var(--ink-2);line-height:1.5}
+
+footer{margin-top:44px;padding-top:22px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:14px 26px;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-3)}
+footer a{color:var(--brand);text-decoration:none}
+footer a:hover{text-decoration:underline}
+footer .mono{font-family:var(--mono);font-size:12px}
+a:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:2px}
+.scroll{overflow-x:auto}
+
+@media (max-width:640px){
+  .masthead{padding:26px 22px 24px;margin-top:20px}
+  .declare{padding:22px 20px}
+  .deftable th{width:auto}
+  .deftable th,.deftable td{padding:10px 13px}
+}
+@media print{
+  body{background:#fff;font-size:11pt}
+  .sheet{max-width:none;padding:0}
+  .masthead,.declare{box-shadow:none}
+  section{margin-top:22px;break-inside:avoid}
+  .mods,.figs,.meta,.deftable,.declare{break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="sheet">
+
+  <header class="masthead">
+    <div class="eyebrow">Project Closure Certificate</div>
+    <h1>RMC Billing &amp; Plant Management System</h1>
+    <p class="sub">Formal closure and handover of the web application developed for DNK Power Conmix — covering scope delivered, statutory compliance, verification and acceptance.</p>
+
+    <div class="parties">
+      <div class="party">
+        <div class="role">Client</div>
+        <div class="nm">M/s DNK Power Conmix</div>
+        <address>
+          #252/2A, Gandaramakulapalli,<br>
+          Kuppam Main Road, Near Shell Petrol Bunk,<br>
+          Atrapalli Road, V.Kota &ndash; 517 424,<br>
+          Chittoor Dist., Andhra Pradesh
+        </address>
+        <div class="mono" style="margin-top:7px">GSTIN 37ATRPK7789E1ZU</div>
+      </div>
+      <div class="party">
+        <div class="role">Developed &amp; delivered by</div>
+        <div class="nm">EPIXS Media</div>
+        <address>
+          Tirupati, Andhra Pradesh 517501<br>
+          India
+        </address>
+        <div class="mono" style="margin-top:7px">
+          epixsmedia@gmail.com<br>
+          +91 94411 09327<br>
+          epixs.in
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <dl class="meta">
+    <div><dt>Document</dt><dd>Project Closure</dd></div>
+    <div><dt>Closure date</dt><dd>09 Sep 2026</dd></div>
+    <div><dt>Delivery period</dt><dd>Jul &ndash; Sep 2026</dd></div>
+    <div><dt>Status</dt><dd><span class="badge">Delivered</span></dd></div>
+    <div><dt>Live application</dt><dd><a href="https://dnk-rmc.web.app">dnk-rmc.web.app</a></dd></div>
+  </dl>
+
+  <section>
+    <h2><span class="no">&sect;1</span> Project identification</h2>
+    <div class="scroll">
+      <table class="deftable">
+        <tbody>
+          <tr><th>Project title</th><td>RMC Billing &amp; Plant Management System</td></tr>
+          <tr><th>Client</th><td>M/s DNK Power Conmix, V.Kota, Chittoor Dist., Andhra Pradesh</td></tr>
+          <tr><th>Development organisation</th><td>EPIXS Media, Tirupati, Andhra Pradesh</td></tr>
+          <tr><th>Application type</th><td>Responsive web application (desktop, tablet &amp; mobile browser)</td></tr>
+          <tr><th>Production URL</th><td class="mono">https://dnk-rmc.web.app</td></tr>
+          <tr><th>Hosting &amp; database</th><td>Google Firebase &mdash; Hosting, Authentication and Cloud Firestore</td></tr>
+          <tr><th>Functional modules</th><td>22 modules across 5 functional groups</td></tr>
+          <tr><th>Access roles</th><td>Administrator, Accountant, Auditor (read-only)</td></tr>
+          <tr><th>Current status</th><td>Live in production and in active daily use by the client</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;2</span> Executive summary</h2>
+    <p class="lede">
+      EPIXS Media was engaged to design, build and deploy a complete billing and plant-management system for the
+      ready-mix concrete operation of DNK Power Conmix. The delivered application replaces manual invoice books and
+      spreadsheets with a single GST-compliant system covering dispatch billing, receivables, plant inventory,
+      vehicles, staff payroll and statutory reporting.
+    </p>
+    <p class="lede">
+      The system is live, holds the client&rsquo;s production data, and has been in daily operational use through the
+      final acceptance period. All agreed scope has been delivered, verified and handed over. On this basis the
+      project is formally closed.
+    </p>
+    <div class="figs">
+      <div><div class="v">22</div><div class="k">Functional modules delivered</div></div>
+      <div><div class="v">6</div><div class="k">Print document formats</div></div>
+      <div><div class="v">3</div><div class="k">Role-based access levels</div></div>
+      <div><div class="v">119</div><div class="k">Automated checks passing</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;3</span> Scope delivered &mdash; functional modules</h2>
+    <p class="lede">
+      All 22 modules below are live in the application, grouped exactly as they appear in the system&rsquo;s own
+      navigation.
+    </p>
+
+    <div class="grouphead"><span class="gname">Operations</span><span class="gline"></span><span class="gcount">4 modules</span></div>
+    <ul class="mods">
+      <li><div class="m-nm">Dashboard</div><div class="m-d">Month-to-date dispatches, billing, collections and outstanding at a glance.</div></li>
+      <li><div class="m-nm">New Dispatch / Bill</div><div class="m-d">Raise a dispatch and generate the tax invoice in one step, with rate auto-fill.</div></li>
+      <li><div class="m-nm">Invoices</div><div class="m-d">Search and filter by customer and date range; print, edit and bulk download.</div></li>
+      <li><div class="m-nm">Outstanding</div><div class="m-d">Pending bills by customer with timestamped payment receipts.</div></li>
+    </ul>
+
+    <div class="grouphead"><span class="gname">Plant &amp; Staff</span><span class="gline"></span><span class="gcount">6 modules</span></div>
+    <ul class="mods">
+      <li><div class="m-nm">Product Inventory</div><div class="m-d">Stock in/out movements and running balances for plant materials.</div></li>
+      <li><div class="m-nm">Vendors &amp; Purchases</div><div class="m-d">Vendor master, purchase entries and vendor-wise payables.</div></li>
+      <li><div class="m-nm">Materials Received</div><div class="m-d">Inward material records against vendors and vehicles.</div></li>
+      <li><div class="m-nm">Vehicle Log</div><div class="m-d">Daily odometer with auto-calculated distance, plus fuel and ADBLUE consumption.</div></li>
+      <li><div class="m-nm">Staff Attendance</div><div class="m-d">Monthly attendance register with paid-leave tracking.</div></li>
+      <li><div class="m-nm">Salary / Payroll</div><div class="m-d">Salary computed from attendance and advances, with printable payslips.</div></li>
+    </ul>
+
+    <div class="grouphead"><span class="gname">Sales Tools</span><span class="gline"></span><span class="gcount">3 modules</span></div>
+    <ul class="mods">
+      <li><div class="m-nm">Leads &amp; Follow-up</div><div class="m-d">Enquiry pipeline with editable status stages and follow-up dates.</div></li>
+      <li><div class="m-nm">Concrete Calculator</div><div class="m-d">Volume estimator converting site dimensions to cubic metres.</div></li>
+      <li><div class="m-nm">Revenue Calculator</div><div class="m-d">Quick quote and margin projection before committing a rate.</div></li>
+    </ul>
+
+    <div class="grouphead"><span class="gname">Masters</span><span class="gline"></span><span class="gcount">5 modules</span></div>
+    <ul class="mods">
+      <li><div class="m-nm">Customers</div><div class="m-d">Customer master with GSTIN validation and state-code capture.</div></li>
+      <li><div class="m-nm">Sites / Projects</div><div class="m-d">Delivery sites mapped to each customer.</div></li>
+      <li><div class="m-nm">Vehicles &amp; Drivers</div><div class="m-d">Transit mixer fleet with driver and capacity details.</div></li>
+      <li><div class="m-nm">Concrete Grades</div><div class="m-d">Grade master with HSN/SAC, GST rate and per-cubic-metre mix design.</div></li>
+      <li><div class="m-nm">Rate Master</div><div class="m-d">Customer-wise and grade-wise agreed rates applied automatically at billing.</div></li>
+    </ul>
+
+    <div class="grouphead"><span class="gname">Insights &amp; Administration</span><span class="gline"></span><span class="gcount">4 modules</span></div>
+    <ul class="mods">
+      <li><div class="m-nm">Reports &amp; Export</div><div class="m-d">GST sales register, monthly summaries and toll register in Excel/CSV.</div></li>
+      <li><div class="m-nm">Activity Log</div><div class="m-d">Timestamped audit trail of who created, edited or deleted each record.</div></li>
+      <li><div class="m-nm">Users &amp; Permissions</div><div class="m-d">User accounts with per-module permission control.</div></li>
+      <li><div class="m-nm">Settings &amp; Backup</div><div class="m-d">Company details, bank particulars, managed option lists, backup and restore.</div></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;4</span> Statutory documents &amp; GST compliance</h2>
+    <p class="lede">
+      The system issues print-ready documents on A4, each verified to fit a single page across every tax scenario.
+    </p>
+    <ul class="checks">
+      <li><span class="tick">&check;</span><span><b>Tax Invoice</b> <span class="d">&mdash; GST invoice with HSN/SAC, taxable value, tax summary and amount in words.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Correct tax treatment by buyer</b> <span class="d">&mdash; CGST + SGST for intra-state supply, IGST for inter-state supply, and Bill of Supply where the buyer holds no GSTIN.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Delivery Challan</b> <span class="d">&mdash; dispatch document for transit, issued against the same record.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Batching Slip</b> <span class="d">&mdash; mix design scaled to the dispatched quantity for plant use.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Customer Account Statement</b> <span class="d">&mdash; running toll register with balance due.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Salary Payslip</b> <span class="d">&mdash; monthly payslip per staff member.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Invoice numbering control</b> <span class="d">&mdash; the series continues automatically from the last invoice raised; an Administrator may set a starting number manually, with duplicate numbers blocked.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>GST Sales Register export</b> <span class="d">&mdash; monthly register exported in the client&rsquo;s required GSTR format for filing.</span></span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;5</span> Platform, data &amp; security</h2>
+    <ul class="checks">
+      <li><span class="tick">&check;</span><span><b>Real-time cloud sync</b> <span class="d">&mdash; data entered on one device appears on every other signed-in device; the app keeps working offline and syncs on reconnection.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Role-based access</b> <span class="d">&mdash; Administrator, Accountant and read-only Auditor, with per-module permissions the Administrator can adjust.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Client-managed option lists</b> <span class="d">&mdash; dropdown values and labels across the app are editable by the Administrator without any code change.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Data-integrity safeguards</b> <span class="d">&mdash; records still referenced by invoices cannot be deleted, and a restore requires explicit confirmation before replacing live data.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Application security</b> <span class="d">&mdash; Content-Security-Policy and hardened response headers, input validation, and escaping of all user-entered content to prevent script injection.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Backup &amp; restore</b> <span class="d">&mdash; full data export to a backup file and controlled restore from Settings.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Data import</b> <span class="d">&mdash; CSV import to migrate existing customers, invoices and registers into the system.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Responsive design</b> <span class="d">&mdash; full functionality on desktop, tablet and mobile browsers.</span></span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;6</span> Verification &amp; acceptance</h2>
+    <p class="lede">
+      The application was verified before closure through automated regression testing and document print checks,
+      carried out without any interruption to the client&rsquo;s live data.
+    </p>
+    <ul class="checks">
+      <li><span class="tick">&check;</span><span><b>119 automated checks passing</b> <span class="d">&mdash; covering navigation, billing and GST calculation, exports, data-safety guards and security escaping.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Print verification</b> <span class="d">&mdash; invoice confirmed to render as a single A4 page in all four tax scenarios (intra-state, inter-state, with pumping charges, and Bill of Supply).</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Live deployment verified</b> <span class="d">&mdash; each release confirmed byte-identical between the built file and the live site.</span></span></li>
+      <li><span class="tick">&check;</span><span><b>Client acceptance</b> <span class="d">&mdash; invoice layout, branding and functionality reviewed and approved by the client.</span></span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;7</span> Handover</h2>
+    <p class="lede">The following have been handed over to the client and remain the client&rsquo;s property.</p>
+    <div class="scroll">
+      <table class="deftable">
+        <tbody>
+          <tr><th>Live application</th><td class="mono">https://dnk-rmc.web.app</td></tr>
+          <tr><th>Administrator access</th><td>Administrator account credentials, with the ability to create and manage further users</td></tr>
+          <tr><th>In-app user manual</th><td>Full operating guide available inside the application under <strong>App Manual</strong></td></tr>
+          <tr><th>Project handbook</th><td>Step-by-step documentation supplied in HTML and PDF format</td></tr>
+          <tr><th>Hosting &amp; database</th><td>Firebase project hosting the application and its production data</td></tr>
+          <tr><th>Branding assets</th><td>Company logo applied across the application and all printed documents</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;8</span> Support</h2>
+    <p class="lede">
+      The client&rsquo;s production data remains live and unaffected by this closure. Post-closure support, enhancements
+      or new modules may be arranged with EPIXS Media as a separate engagement. For any assistance, contact
+      EPIXS Media at <strong>epixsmedia@gmail.com</strong> or <strong>+91 94411 09327</strong>.
+    </p>
+  </section>
+
+  <section>
+    <h2><span class="no">&sect;9</span> Declaration of closure</h2>
+    <div class="declare">
+      <p>
+        EPIXS Media hereby certifies that the <strong>RMC Billing &amp; Plant Management System</strong> developed for
+        <strong>M/s DNK Power Conmix</strong> has been completed in full, deployed to production, verified, and handed
+        over to the client together with all associated documentation and access.
+      </p>
+      <p>
+        All items within the agreed scope have been delivered and are operational. The project is accordingly
+        declared <strong>closed</strong> with effect from <strong>09 September 2026</strong>.
+      </p>
+
+      <div class="sigs">
+        <div class="sig">
+          <div class="for">For and on behalf of</div>
+          <div class="sigmark">EPIXS Media<span class="seal">&#10022;</span></div>
+          <div class="sigrule"></div>
+          <div class="nm">Authorised Signatory</div>
+          <div class="ds">EPIXS Media, Tirupati, Andhra Pradesh</div>
+          <div class="dt">Date: 09 September 2026</div>
+        </div>
+        <div class="sig">
+          <div class="for">Received &amp; accepted by</div>
+          <div class="sigline"></div>
+          <div class="sigrule"></div>
+          <div class="nm">Authorised Signatory</div>
+          <div class="ds">M/s DNK Power Conmix, V.Kota</div>
+          <div class="dt">Date: __________________</div>
+        </div>
+      </div>
+
+      <div class="stamp">
+        <div class="ring">EPIXS<br>MEDIA</div>
+        <div class="txt">
+          Issued by EPIXS Media as the development organisation for this project.<br>
+          epixs.in &middot; epixsmedia@gmail.com &middot; +91 94411 09327
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Project Closure Certificate &middot; RMC Billing &amp; Plant Management System</div>
+    <div class="mono">EPIXS Media &middot; <a href="https://epixs.in">epixs.in</a></div>
+  </footer>
+
+</div>
