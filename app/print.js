@@ -100,9 +100,12 @@ function invoiceHTML(inv, company, opts){
     .doc>table>tbody>tr>td:last-child,.doc>table>tbody>tr>th:last-child{border-right:0}
     .doc>table:not(.head)>tbody>tr>td:first-child,.doc>table:not(.head)>tbody>tr>th:first-child{border-left:0}
     .head>tbody>tr:first-child>td:first-child,.head>tbody>tr:last-child>td:first-child{border-left:0}
-    /* Where two tables stack directly (header -> items), drop the lower table's top
-       border so their junction is a single 1px line, never a doubled 2px one. */
-    .doc table+table>tbody>tr:first-child>td,.doc table+table>tbody>tr:first-child>th{border-top:0}
+    /* Header -> items junction: keep exactly ONE 1px rule there. The line is owned
+       by the items header row's own top border (which always paints), and the head
+       table's bottom border is stripped instead. Same 1px total as before, so the
+       layout height is unchanged - but the rule above "Description of Goods" can
+       never go missing the way a trailing table-bottom border can. */
+    .head>tbody>tr:last-child>td{border-bottom:0}
     .r{text-align:right}.c{text-align:center}.b{font-weight:700}
     .head td{vertical-align:top}
     .seller b{font-size:12px}
