@@ -356,12 +356,12 @@ function invoiceHTML(inv, company, opts){
     *{box-sizing:border-box}
     html,body{margin:0}
     /* A4 with a comfortable buffer so the whole invoice always fits on one page. */
-    body{font-family:"Segoe UI",Arial,sans-serif;color:#111;font-size:12px;padding:22mm 9mm 9mm}
-    /* Page rhythm requested by the client: a wider empty margin at the top (body
-       padding-top), a slim blank gap above the bank block (.fill ~20mm) and clear
-       empty space below the frame. min-height is held 67mm under the full page so
-       the declaration & footer stay well clear of the non-printable bottom edge. */
-    .doc{border:1px solid #000;display:flex;flex-direction:column;min-height:calc(297mm - 47mm)}
+    body{font-family:"Segoe UI",Arial,sans-serif;color:#111;font-size:12px;padding:40mm 9mm 9mm}
+    /* Page rhythm requested by the client: a wide empty margin at the top (body
+       padding-top 40mm), a slim blank gap above the bank block (.fill ~22mm) and a
+       25mm clear band below the frame. min-height is held 65mm under the full page
+       so the declaration & footer stay well clear of the non-printable edge. */
+    .doc{border:1px solid #000;display:flex;flex-direction:column;min-height:calc(297mm - 65mm)}
     .fill{flex:1 1 auto}
     .title{text-align:center;font-weight:700;padding:5px;font-size:13px;position:relative}
     .title .copy{position:absolute;right:6px;top:5px;font-size:9px;font-weight:400;color:#555}
@@ -395,9 +395,9 @@ function invoiceHTML(inv, company, opts){
     .items td{padding-top:8px;padding-bottom:8px}
     .words{padding:5px 6px;font-weight:700}
     .bank td{border:none;padding:3px 5px}
-    /* Airier bank block: space under the heading and below the IFSC row, which
-       also pushes the declaration line further down. */
-    td.bank{padding-top:8px;padding-bottom:84px}
+    /* Airier bank block: space under the heading, but the declaration line sits
+       directly beneath the IFSC row - no empty band between them. */
+    td.bank{padding-top:8px;padding-bottom:8px}
     /* Keep each bank-detail label on a single line (e.g. "Bank Name") so every
        label:value pair stays on one row with the colons aligned. */
     .bank td:first-child{white-space:nowrap}
