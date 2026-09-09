@@ -356,12 +356,12 @@ function invoiceHTML(inv, company, opts){
     *{box-sizing:border-box}
     html,body{margin:0}
     /* A4 with a comfortable buffer so the whole invoice always fits on one page. */
-    body{font-family:"Segoe UI",Arial,sans-serif;color:#111;font-size:12px;padding:17mm 9mm 9mm}
+    body{font-family:"Segoe UI",Arial,sans-serif;color:#111;font-size:12px;padding:22mm 9mm 9mm}
     /* Page rhythm requested by the client: a wider empty margin at the top (body
        padding-top), a slim blank gap above the bank block (.fill ~20mm) and clear
        empty space below the frame. min-height is held 67mm under the full page so
        the declaration & footer stay well clear of the non-printable bottom edge. */
-    .doc{border:1px solid #000;display:flex;flex-direction:column;min-height:calc(297mm - 67mm)}
+    .doc{border:1px solid #000;display:flex;flex-direction:column;min-height:calc(297mm - 47mm)}
     .fill{flex:1 1 auto}
     .title{text-align:center;font-weight:700;padding:5px;font-size:13px;position:relative}
     .title .copy{position:absolute;right:6px;top:5px;font-size:9px;font-weight:400;color:#555}
@@ -394,7 +394,7 @@ function invoiceHTML(inv, company, opts){
     .bank td{border:none;padding:3px 5px}
     /* Airier bank block: space under the heading and below the IFSC row, which
        also pushes the declaration line further down. */
-    td.bank{padding-top:8px;padding-bottom:18px}
+    td.bank{padding-top:8px;padding-bottom:84px}
     /* Keep each bank-detail label on a single line (e.g. "Bank Name") so every
        label:value pair stays on one row with the colons aligned. */
     .bank td:first-child{white-space:nowrap}
@@ -486,7 +486,7 @@ function invoiceHTML(inv, company, opts){
       <tr>
         <td style="width:50%" class="bank">
           <b>Company's Bank Details</b>
-          <table style="margin-top:12px"><tbody class="bank">
+          <table style="margin-top:20px"><tbody class="bank">
             <tr><td style="width:84px">Bank Name</td><td>: ${esc(company.bank.bank)}</td></tr>
             <tr><td>A/c Holder</td><td>: ${esc(company.bank.name)}</td></tr>
             <tr><td>A/c No.</td><td>: ${esc(company.bank.acno)}</td></tr>
