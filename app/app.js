@@ -820,8 +820,26 @@ function saveInvoice(){
   printInvoice(inv.id);
   go('invoices');
 }
-function printInvoice(id){ const inv=DB.invoices.find(i=>i.id===id); openPrint(invoiceHTML(hydrate(inv),DB.company)); }
-function printChallan(id){ const inv=DB.invoices.find(i=>i.id===id); openPrint(invoiceHTML(hydrate(inv),DB.company,{challan:true})); }
+function printInvoice(id){ const inv=DB.invoices.find(i=>i.id===id); openPrint(invoiceHTML(hydrate(inv),DB.company), ()=>downloadInvoicePDF(id)); }
+function printChallan(id){ const inv=DB.invoices.find(i=>i.id===id); openPrint(invoiceHTML(hydrate(inv),DB.company,{challan:true}), ()=>downloadInvoicePDF(id,{challan:true})); }
+/* File name used for both the single download and the members of the bulk ZIP. */
+function invFileBase(inv,opts){ return safeName(inv.no)+'_'+safeName(customer(inv.customerId).name)+((opts&&opts.challan)?'_Challan':''); }
+/* Single invoice as a real PDF. Falls back to the print dialog if the PDF
+   engine could not be loaded (offline), so the button is never a dead end. */
+function downloadInvoicePDF(id,opts){
+  const inv=DB.invoices.find(i=>i.id===id); if(!inv) return;
+  let doc=null;
+  try{ doc=invoicePDF(hydrate(inv),DB.company,opts); }catch(e){ doc=null; }
+  if(!doc){ toast('PDF engine unavailable — opening print preview instead','err');
+    return openPrint(invoiceHTML(hydrate(inv),DB.company,opts)); }
+  // Same download path as the CSV/ZIP exports rather than jsPDF's own shim,
+  // so every file the app hands the user is produced the one tested way.
+  const nm=invFileBase(inv,opts)+'.pdf';
+  const blob=new Blob([new Uint8Array(doc.output('arraybuffer'))],{type:'application/pdf'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.click();
+  logAct((opts&&opts.challan)?'Challan PDF downloaded':'Invoice PDF downloaded', inv.no); save();
+  toast('Downloaded '+nm,'ok');
+}
 function printBatch(id){ const inv=DB.invoices.find(i=>i.id===id); const g=grade(inv.gradeId); openPrint(batchSlipHTML(hydrate(inv),DB.company,g.mix||DEFAULT_MIX)); }
 
 /* ---------------- Invoices list ---------------- */
@@ -872,6 +890,7 @@ function drawInvList(){
         <td class="num"><b>₹${inr(t.grand)}</b></td><td class="num">${due>0.5?'₹'+inr(due):'—'}</td><td>${st}</td>
         <td class="right">
           <button class="btn ghost sm" onclick="printInvoice('${i.id}')">🧾 Invoice</button>
+          <button class="btn ghost sm" onclick="downloadInvoicePDF('${i.id}')">⬇ PDF</button>
           <button class="btn ghost sm" onclick="printChallan('${i.id}')">📄 Challan</button>
           <button class="btn ghost sm" onclick="printBatch('${i.id}')">🧪 Batch Slip</button>
           ${canEdit()?`<button class="btn ghost sm" onclick="editInvoice('${i.id}')">✎ Edit</button>`:''}
@@ -2518,7 +2537,9 @@ function _u32(n){ return [n&0xFF,(n>>>8)&0xFF,(n>>>16)&0xFF,(n>>>24)&0xFF]; }
 function makeZip(files){   // files: [{name, data}] — store method (no compression)
   const enc=new TextEncoder(); const fileParts=[], central=[]; let offset=0;
   files.forEach(f=>{
-    const nameB=enc.encode(f.name), dataB=enc.encode(f.data), crc=crc32bytes(dataB);
+    const nameB=enc.encode(f.name);
+    const dataB=(f.data instanceof Uint8Array)?f.data:enc.encode(f.data);
+    const crc=crc32bytes(dataB);
     const local=[].concat(_u32(0x04034b50),_u16(20),_u16(0),_u16(0),_u16(0),_u16(0),_u32(crc),_u32(dataB.length),_u32(dataB.length),_u16(nameB.length),_u16(0));
     fileParts.push(Uint8Array.from(local),nameB,dataB);
     const cen=[].concat(_u32(0x02014b50),_u16(20),_u16(20),_u16(0),_u16(0),_u16(0),_u16(0),_u32(crc),_u32(dataB.length),_u32(dataB.length),_u16(nameB.length),_u16(0),_u16(0),_u16(0),_u16(0),_u32(0),_u32(offset));
@@ -2539,7 +2560,7 @@ function zipModal(){
       <div class="field"><label>From date</label><input id="zp_from" type="date"></div>
       <div class="field"><label>To date</label><input id="zp_to" type="date"></div>
     </div>
-    <div class="muted" style="font-size:12px;margin-top:8px">Leave dates empty for all-time. Each invoice is saved as a printable HTML file inside one ZIP.</div>`,
+    <div class="muted" style="font-size:12px;margin-top:8px">Leave dates empty for all-time. Each invoice is saved as a PDF inside one ZIP.</div>`,
     `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn gold" onclick="doExportZip()">⬇ Download ZIP</button>`);
 }
 function doExportZip(){
@@ -2551,13 +2572,26 @@ function doExportZip(){
     return true;
   }).sort(cmpInvNo);
   if(!list.length)return toast('No invoices match the selection','err');
-  const files=list.map(i=>({name:safeName(i.no)+'_'+safeName(customer(i.customerId).name)+'.html',data:invoiceHTML(hydrate(i),DB.company)}));
+  // Each member is a real PDF; an invoice that cannot be rendered (or a
+  // browser where the PDF engine failed to load) still ships as printable HTML
+  // rather than being dropped from the ZIP.
+  let fellBack=0;
+  const files=list.map(i=>{
+    const base=invFileBase(i);
+    try{ const doc=invoicePDF(hydrate(i),DB.company);
+      if(doc) return {name:base+'.pdf', data:new Uint8Array(doc.output('arraybuffer'))};
+    }catch(e){}
+    fellBack++;
+    return {name:base+'.html', data:invoiceHTML(hydrate(i),DB.company)};
+  });
   const bytes=makeZip(files);
   const blob=new Blob([bytes],{type:'application/zip'});
   const nm='DNK_Invoices_'+(cid?safeName(customer(cid).name):'All')+'_'+todayISO()+'.zip';
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.click();
   logAct('Bulk invoice ZIP',list.length+' invoice(s)'+(cid?(' — '+(customer(cid).name||'')):''));
-  save(); closeModal(); toast('Downloaded '+list.length+' invoices as ZIP','ok');
+  save(); closeModal();
+  toast(fellBack ? ('Downloaded '+list.length+' invoices — '+fellBack+' as HTML (PDF engine unavailable)')
+                 : ('Downloaded '+list.length+' invoice PDFs as ZIP'), fellBack?'err':'ok');
 }
 
 /* ---------------- UI utils ---------------- */
