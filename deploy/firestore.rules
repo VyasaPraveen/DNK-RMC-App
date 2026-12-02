@@ -2,13 +2,45 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The whole app shares one document: app/main (a JSON blob of the DB).
-    // Any signed-in client (including anonymous) may read/write it. The app's own
-    // username/password login gates the UI; this rule gates the data at rest so it
-    // is never world-open. Tighten to named accounts later if stricter control
-    // is required.
-    match /app/{docId} {
-      allow read, write: if request.auth != null;
+    // Access list kept by admins from the app's Users page:
+    //   access/staff = { emails: [...active staff emails], admins: [...active admin emails] }
+    // Emails are stored lower-case.
+    function staffList() {
+      return get(/databases/$(database)/documents/access/staff).data;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    // A real email/password account (never anonymous) whose email is on the list.
+    function isStaff() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/access/staff)
+        && myEmail() in staffList().emails;
+    }
+    function isAdmin() {
+      return isStaff() && myEmail() in staffList().admins;
+    }
+
+    // The whole business database: one JSON document.
+    match /app/main {
+      allow read, write: if isStaff();
+    }
+
+    // The access list itself: staff may read it; only admins may change it, and an
+    // admin can never write a list that drops their own admin access (no lock-out).
+    match /access/staff {
+      allow read: if isStaff();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['emails', 'admins', 'at', 'by'])
+        && request.resource.data.emails is list
+        && request.resource.data.admins is list
+        && request.resource.data.emails.size() <= 200
+        && request.resource.data.admins.size() <= 50
+        && myEmail() in request.resource.data.admins
+        && myEmail() in request.resource.data.emails;
+      allow delete: if false;
     }
 
     // Everything else is denied.

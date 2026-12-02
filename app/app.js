@@ -7,16 +7,31 @@ const todayISO = () => { const d=new Date(); return new Date(d.getTime()-d.getTi
 function addDaysISO(iso,n){ const [y,m,d]=iso.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1,d)); dt.setUTCDate(dt.getUTCDate()+n); return dt.toISOString().slice(0,10); }
 function diffDaysISO(a,b){ const A=a.split('-').map(Number),B=b.split('-').map(Number); return (Date.UTC(A[0],A[1]-1,A[2])-Date.UTC(B[0],B[1]-1,B[2]))/86400000; }
 
-/* Client-side password obfuscation (cyrb64). NOTE: this is not strong crypto —
-   localStorage data is readable on the device regardless; it just avoids storing
-   plain-text passwords. Real account security needs Firebase Auth (server-side). */
-function hashStr(s){
-  s='dnk$'+String(s==null?'':s);
-  let h1=0xdeadbeef,h2=0x41c6ce57;
-  for(let i=0;i<s.length;i++){ const ch=s.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); }
-  h1=Math.imul(h1^(h1>>>16),2246822507); h1^=Math.imul(h2^(h2>>>13),3266489909);
-  h2=Math.imul(h2^(h2>>>16),2246822507); h2^=Math.imul(h1^(h1>>>13),3266489909);
-  return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0');
+/* SECURITY: Firebase Auth is the only authority for sign-in. No password or
+   password hash is ever stored in the shared (synced) database. For offline
+   sign-in, each device keeps its OWN salted PBKDF2-SHA256 verifier of the last
+   successful online sign-in, in a separate, never-synced localStorage key. */
+const OFFLINE_CREDS_KEY='dnk_offline_creds';
+const PBKDF2_ITERATIONS=210000;
+function bytesToHex(buf){ return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function pbkdf2Hex(password,saltHex){
+  const salt=new Uint8Array(saltHex.match(/../g).map(h=>parseInt(h,16)));
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:PBKDF2_ITERATIONS},key,256);
+  return bytesToHex(bits);
+}
+function offlineCredsGet(){ try{ return JSON.parse(localStorage.getItem(OFFLINE_CREDS_KEY)||'{}')||{}; }catch(e){ return {}; } }
+async function offlineCredRemember(email,password){
+  try{
+    const salt=bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+    const all=offlineCredsGet(); all[normKey(email)]={salt,hash:await pbkdf2Hex(password,salt)};
+    localStorage.setItem(OFFLINE_CREDS_KEY,JSON.stringify(all));
+  }catch(e){ /* offline sign-in simply stays unavailable on this device */ }
+}
+async function offlineCredOk(email,password){
+  const c=offlineCredsGet()[normKey(email)];
+  if(!c||!c.salt||!c.hash) return false;
+  try{ return (await pbkdf2Hex(password,c.salt))===c.hash; }catch(e){ return false; }
 }
 function normKey(s){ return String(s==null?'':s).trim().toLowerCase(); }
 
@@ -157,9 +172,9 @@ function seed(){
     ],
     payments:[],
     users:[
-      {id:'u1',name:'Administrator',username:'admin',role:'Admin',active:true,perms:{...ROLE_PERMS.Admin},pwd:hashStr('admin@123'),secQ:'In which town is the plant located?',secA:hashStr('vkota')},
-      {id:'u2',name:'Priya (Accountant)',username:'accountant',role:'Accountant',active:true,perms:{...ROLE_PERMS.Accountant},pwd:hashStr('accountant@123'),secQ:'In which town is the plant located?',secA:hashStr('vkota')},
-      {id:'u3',name:'Auditor',username:'auditor',role:'Auditor',active:true,perms:{...ROLE_PERMS.Auditor},pwd:hashStr('auditor@123'),secQ:'In which town is the plant located?',secA:hashStr('vkota')},
+      {id:'u1',name:'Administrator',username:'admin',role:'Admin',active:true,perms:{...ROLE_PERMS.Admin}},
+      {id:'u2',name:'Priya (Accountant)',username:'accountant',role:'Accountant',active:true,perms:{...ROLE_PERMS.Accountant}},
+      {id:'u3',name:'Auditor',username:'auditor',role:'Auditor',active:true,perms:{...ROLE_PERMS.Auditor}},
     ],
     features:{},
     leads:[
@@ -237,8 +252,8 @@ function load(){
 function migrate(d){
   const s=seed();
   ['grades','customers','sites','vehicles','rates','invoices','payments','users','leads','products','stockmoves','staff','attendance','advances','salaryRecords','vendors','purchases','materials','vehicleLogs','activity'].forEach(k=>{ if(!Array.isArray(d[k])) d[k]=s[k]; });
-  // SECURITY: the shared cloud doc is writable by any signed-in (even anonymous)
-  // client, so every record id is untrusted. Real ids are only ever [a-z0-9] (uid()
+  // SECURITY: the shared cloud doc is writable by every staff account, so every
+  // record id is untrusted. Real ids are only ever [a-z0-9] (uid()
   // / seed), so stripping other characters is a no-op for genuine data while it
   // neutralises any id crafted to break out of an inline onclick="fn('<id>')" handler.
   ['grades','customers','sites','vehicles','rates','invoices','payments','users','leads','products','stockmoves','staff','attendance','advances','salaryRecords','vendors','purchases','materials','vehicleLogs'].forEach(k=>{
@@ -252,66 +267,137 @@ function migrate(d){
   d.staff.forEach(st=>{ if(st.monthlySalary==null) st.monthlySalary=(st.wage||0)*26; if(st.leaveAllowed==null) st.leaveAllowed=2; if(st.joinDate==null) st.joinDate=''; });
   // feature toggles + user credentials
   if(!d.features||typeof d.features!=='object') d.features={};
-  d.users.forEach(u=>{ if(!u.pwd) u.pwd=hashStr((u.username||'user')+'@123'); if(!u.secQ){ u.secQ='In which town is the plant located?'; u.secA=hashStr('vkota'); } if(u.perms && u.perms.manual==null) u.perms.manual=1; });
+  // SECURITY: strip legacy password hashes / security answers from the shared DB.
+  d.users.forEach(u=>{ delete u.pwd; delete u.secQ; delete u.secA; if(u.email) u.email=normKey(u.email); if(u.perms && u.perms.manual==null) u.perms.manual=1; });
   return d;
 }
-function save(){ store.set(DB_KEY,JSON.stringify(DB)); cloudSchedulePush(); }
+/* DATA SAFETY: "dirty" = this device has local changes the cloud has not yet
+   acknowledged. Persisted, so it survives reloads / going offline. */
+const DIRTY_KEY='dnk_rmc_unsynced';
+const SYNCED_ONCE_KEY='dnk_rmc_synced_once';
+const PREV_LOCAL_KEY='dnk_rmc_v4_prev_local';
+const flagGet=k=>{ try{ return localStorage.getItem(k)==='1'; }catch(e){ return false; } };
+const flagSet=(k,on)=>{ try{ on?localStorage.setItem(k,'1'):localStorage.removeItem(k); }catch(e){} };
+const dirtyGet=()=>flagGet(DIRTY_KEY);
+const dirtySet=on=>flagSet(DIRTY_KEY,on);
+function save(){ store.set(DB_KEY,JSON.stringify(DB)); dirtySet(true); cloudSchedulePush(); }
 function uid(p){ return p+Math.random().toString(36).slice(2,8); }
 
 /* ================= CLOUD SYNC (Firestore single-doc, real-time) =================
-   Every device signs in anonymously and shares ONE document (app/main) holding the
-   whole DB as JSON. Each device listens for remote changes and pushes local changes
-   (debounced), so multiple admins on different machines stay in sync. If Firestore
-   is unavailable (offline / SDK blocked / provider off) the app runs local-only and
-   never blocks. Whole-doc last-write-wins; the live listener keeps the write window
-   tiny for a small team. */
-const CLOUD = { ref:null, ready:false, applying:false, pushT:null, lastJSON:'', pending:null, status:'off' };
+   ONE document (app/main) holds the whole DB as JSON. SECURITY: the listener starts
+   only after a staff member signs in with their Firebase email account; Firestore
+   rules then allow access only to emails on the staff list (access/staff), which
+   admins maintain from the Users page. There is no anonymous access.
+   DATA SAFETY: if this device has changes the cloud never acknowledged (offline,
+   or a failed write), incoming cloud data is MERGED with them (records missing in
+   the cloud are kept) instead of overwriting them, and the replaced local copy is
+   kept in PREV_LOCAL_KEY. */
+const CLOUD = { ref:null, unsub:null, ready:false, applying:false, pushT:null, lastJSON:'', pending:null, status:'off', firstSnap:null, appliedOnce:false };
+const CLOUD_FIRST_SNAPSHOT_TIMEOUT_MS=12000;
+// 'users' is deliberately excluded: a stale device must never bring back a removed user.
+const MERGE_KEYS=['grades','customers','sites','vehicles','rates','invoices','payments','leads','products','stockmoves','staff','attendance','advances','salaryRecords','vendors','purchases','materials','vehicleLogs','activity'];
+function fbStaffUser(){ const u=window.fbAuth&&window.fbAuth.currentUser; return (u && !u.isAnonymous && u.email) ? u : null; }
+/* Starts the live listener. Resolves 'ok' on the first snapshot, 'denied' when the
+   rules refuse this account, 'timeout' / 'off' otherwise. Never rejects. */
 function cloudInit(){
-  if(!window.fbDb || !window.fbAuth){ CLOUD.status='off'; cloudBadge(); return; }
+  if(CLOUD.firstSnap) return CLOUD.firstSnap;
+  if(!window.fbDb || !fbStaffUser()){ CLOUD.status='off'; cloudBadge(); return Promise.resolve('off'); }
   CLOUD.status='connecting'; cloudBadge();
-  const start=()=>{
+  CLOUD.firstSnap=new Promise(resolve=>{
+    let settled=false; const done=r=>{ if(!settled){ settled=true; resolve(r); } };
+    setTimeout(()=>done('timeout'), CLOUD_FIRST_SNAPSHOT_TIMEOUT_MS);
     try{ CLOUD.ref = window.fbDb.collection('app').doc('main'); }
-    catch(e){ CLOUD.status='off'; cloudBadge(); return; }
-    CLOUD.ref.onSnapshot(snap=>{
-      if(!snap.exists){ cloudPush(true); return; }           // first run — seed cloud from local
+    catch(e){ CLOUD.status='off'; cloudBadge(); done('off'); return; }
+    CLOUD.unsub = CLOUD.ref.onSnapshot(snap=>{
+      CLOUD.ready=true;
+      if(!snap.exists){ cloudPush(true); done('ok'); return; }   // first run — seed cloud from local
       const data=snap.data();
-      if(!data || typeof data.json!=='string') return;
+      if(!data || typeof data.json!=='string'){ done('ok'); return; }
       if(snap.metadata && snap.metadata.hasPendingWrites) return; // ignore our own optimistic echo
-      if(data.json===CLOUD.lastJSON) return;                 // nothing new
-      if(document.getElementById('modalBg')){ CLOUD.pending=data.json; return; } // defer while editing
-      cloudApply(data.json);
-    }, err=>{ CLOUD.status='error'; cloudBadge(); });
-    CLOUD.ready=true; CLOUD.status='synced'; cloudBadge();
-  };
-  if(window.fbAuth.currentUser){ start(); }
-  else { window.fbAuth.signInAnonymously().then(start).catch(()=>{ CLOUD.status='off'; cloudBadge(); }); }
+      if(data.json===CLOUD.lastJSON){ cloudMarkSynced(); done('ok'); return; }
+      if(document.getElementById('modalBg') && settled){ CLOUD.pending=data.json; return; } // defer while editing
+      cloudApply(data.json); done('ok');
+    }, err=>{
+      CLOUD.status='error'; cloudBadge();
+      done(err && err.code==='permission-denied' ? 'denied' : 'error');
+    });
+  });
+  return CLOUD.firstSnap;
+}
+function cloudStop(){
+  clearTimeout(CLOUD.pushT);
+  try{ if(CLOUD.unsub) CLOUD.unsub(); }catch(e){}
+  Object.assign(CLOUD,{ref:null,unsub:null,ready:false,pending:null,firstSnap:null,appliedOnce:false,lastJSON:'',status:'off'});
+  cloudBadge();
+}
+function cloudMarkSynced(){ flagSet(SYNCED_ONCE_KEY,true); CLOUD.status='synced'; cloudBadge(); }
+/* Keep every local record the cloud copy does not have (additive only). */
+function mergeUnsynced(remote, local){
+  let added=0;
+  MERGE_KEYS.forEach(k=>{
+    if(!Array.isArray(local[k])) return;
+    if(!Array.isArray(remote[k])) remote[k]=[];
+    const have=new Set(remote[k].map(x=>x&&x.id));
+    local[k].forEach(x=>{ if(x && x.id!=null && !have.has(x.id)){ remote[k].push(x); added++; } });
+  });
+  if((local.seq||0)>(remote.seq||0)) remote.seq=local.seq;
+  return added;
 }
 function cloudApply(json){
   try{
     const remote=JSON.parse(json);
+    const dirty=dirtyGet();
+    // Safety copy of what is about to be replaced: on the first cloud load of a
+    // session, or whenever this device holds changes the cloud has not confirmed.
+    if(dirty || !CLOUD.appliedOnce){ try{ localStorage.setItem(PREV_LOCAL_KEY,JSON.stringify(DB)); }catch(e){} }
+    CLOUD.appliedOnce=true;
+    // Only a device that has synced before can hold real unsynced work (a fresh
+    // device holds demo seed data, which must never be merged into live data).
+    const added=(dirty && flagGet(SYNCED_ONCE_KEY)) ? mergeUnsynced(remote, DB) : 0;
     CLOUD.applying=true;
     DB=migrate(remote);
     CLOUD.lastJSON=json;
     store.set(DB_KEY,JSON.stringify(DB));
+    if(!added) dirtySet(false);
     if(loggedIn) renderApp(); else renderLogin();
     CLOUD.applying=false;
-    CLOUD.status='synced'; cloudBadge();
+    cloudMarkSynced();
+    if(added){
+      logAct('Sync recovery','Kept '+added+' record(s) entered on this device before it synced');
+      store.set(DB_KEY,JSON.stringify(DB));
+      cloudPush(true);
+    }
   }catch(e){ CLOUD.applying=false; }
 }
 function cloudPush(force){
-  if(!CLOUD.ref) return;
-  if(CLOUD.applying && !force) return;
+  if(!CLOUD.ref) return Promise.resolve();
+  if(CLOUD.applying && !force) return Promise.resolve();
   const json=JSON.stringify(DB);
-  if(json===CLOUD.lastJSON && !force) return;
+  if(json===CLOUD.lastJSON && !force) return Promise.resolve();
   if(json.length>1000000){                       // Firestore hard limit is 1 MB per document
     CLOUD.status='error'; cloudBadge();
     toast('Data too large for cloud sync (1 MB limit) — saved locally only','err');
-    return;
+    return Promise.resolve();
   }
   CLOUD.lastJSON=json;
-  CLOUD.ref.set({json, at:Date.now(), by:(ME&&ME.name)||'system'})
-    .then(()=>{ CLOUD.status='synced'; cloudBadge(); })
-    .catch(()=>{ CLOUD.status='error'; cloudBadge(); });
+  return CLOUD.ref.set({json, at:Date.now(), by:(ME&&ME.name)||'system'})
+    .then(()=>{ if(JSON.stringify(DB)===json) dirtySet(false); cloudMarkSynced(); })
+    .catch(()=>{ CLOUD.lastJSON=''; CLOUD.status='error'; cloudBadge(); });
+}
+/* Admins publish the list of active staff emails that Firestore rules allow in. */
+function staffAccessLists(){
+  const active=(DB.users||[]).filter(u=>u.active!==false && u.email);
+  return { emails:[...new Set(active.map(u=>normKey(u.email)))],
+           admins:[...new Set(active.filter(u=>u.role==='Admin').map(u=>normKey(u.email)))] };
+}
+async function syncStaffAccess(){
+  const me=fbStaffUser();
+  if(!window.fbDb || !me || !CLOUD.ready || !ME || ME.role!=='Admin') return;
+  const lists=staffAccessLists();
+  if(!lists.admins.includes(normKey(me.email))){ toast('Cloud access list not updated — you cannot remove your own admin access','err'); return; }
+  try{
+    await window.fbDb.collection('access').doc('staff').set({...lists, at:Date.now(), by:ME.name||''});
+  }catch(e){ toast('Could not update cloud access list — try again when online','err'); }
 }
 function cloudSchedulePush(){
   if(!CLOUD.ref || CLOUD.applying) return;
@@ -414,46 +500,57 @@ function renderLogin(){
 }
 function togglePwd(id,btn){ const e=document.getElementById(id); if(!e)return; e.type=e.type==='password'?'text':'password'; if(btn) btn.classList.toggle('on',e.type==='text'); }
 function findUserByLogin(id){ id=normKey(id); return (DB.users||[]).find(x=>normKey(x.username)===id || (x.email&&normKey(x.email)===id)); }
-function localPwdOk(user,pwd){ return !user.pwd || user.pwd===hashStr(pwd); }
-function doLogin(){
+function findUserByEmail(email){ email=normKey(email); return (DB.users||[]).find(x=>x.email&&normKey(x.email)===email); }
+let loginBusy=false;
+/* Sign-in: Firebase Auth is the authority whenever it is reachable. A username is
+   only a shortcut to the email on file on this device. Offline, a device may sign
+   in only someone who signed in online on this same device before. */
+async function doLogin(){
+  if(loginBusy) return;
   const idRaw=val('u'); const pwd=document.getElementById('p')?document.getElementById('p').value:'';
   if(!idRaw) return toast('Enter your username or email','err');
-  const user=findUserByLogin(idRaw);
-  if(!user) return toast('No account found for that username / email','err');
-  if(user.active===false) return toast('This account is disabled — contact the administrator','err');
-  // Email accounts authenticate against Firebase Auth (cloud) when online.
-  if(user.email && window.fbAuth){
-    toast('Signing in…');
-    window.fbAuth.signInWithEmailAndPassword(user.email, pwd).then(()=>{
-      user.pwd=hashStr(pwd); save(); finishLogin(user);        // mirror pwd locally for offline
-    }).catch(err=>{
+  if(!pwd) return toast('Enter your password','err');
+  const local=findUserByLogin(idRaw);
+  const email=idRaw.includes('@') ? normKey(idRaw) : (local&&local.email ? normKey(local.email) : '');
+  if(!email) return toast(local ? 'This login has no email yet — ask the administrator to add your email in Users & Permissions' : 'No account found — sign in with your email address','err');
+  if(local && local.active===false) return toast('This account is disabled — contact the administrator','err');
+  if(!window.fbAuth) return offlineLogin(email,pwd);
+  loginBusy=true; toast('Signing in…');
+  try{
+    try{ await window.fbAuth.signInWithEmailAndPassword(email,pwd); }
+    catch(err){
       const code=(err&&err.code)||'';
-      if(code==='auth/network-request-failed'){                // offline → local fallback
-        if(localPwdOk(user,pwd)) finishLogin(user); else toast('Offline — use your last synced password','err');
-      } else if(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/invalid-login-credentials'){
-        if(user.pwd && user.pwd===hashStr(pwd)) finishLogin(user); else toast('Incorrect email or password','err');
-      } else if(code==='auth/user-not-found'){
-        if(localPwdOk(user,pwd)) finishLogin(user); else toast('Incorrect password','err');
-      } else if(code==='auth/too-many-requests'){
-        toast('Too many attempts — try again shortly','err');
-      } else {
-        if(localPwdOk(user,pwd)) finishLogin(user); else toast((err&&err.message)||'Sign-in failed','err');
-      }
-    });
-    return;
-  }
-  // Local (username) accounts / offline
-  if(!localPwdOk(user,pwd)) return toast('Incorrect password','err');
+      if(code==='auth/network-request-failed') return offlineLogin(email,pwd);
+      if(code==='auth/too-many-requests') return toast('Too many attempts — try again shortly','err');
+      return toast('Incorrect email or password','err');
+    }
+    await offlineCredRemember(email,pwd);
+    const result=await cloudInit();
+    if(result==='denied'){ await fbSignOutQuiet(); return toast('This email does not have access yet — ask the administrator to add it in Users & Permissions','err'); }
+    const user=findUserByEmail(email);
+    if(!user || user.active===false){ await fbSignOutQuiet(); return toast(user?'This account is disabled — contact the administrator':'This email is not a user of this app — contact the administrator','err'); }
+    finishLogin(user);
+    if(user.role==='Admin') syncStaffAccess();
+  } finally { loginBusy=false; }
+}
+async function offlineLogin(email,pwd){
+  const user=findUserByEmail(email);
+  if(!user || user.active===false || !(await offlineCredOk(email,pwd))) return toast('Offline — sign in once online on this device first, or check your password','err');
+  toast('Offline — signed in on this device; changes will sync when back online','ok');
   finishLogin(user);
 }
+async function fbSignOutQuiet(){ cloudStop(); try{ if(window.fbAuth&&window.fbAuth.currentUser) await window.fbAuth.signOut(); }catch(e){} }
 function finishLogin(user){
   ME={id:user.id,name:user.name,username:user.username,email:user.email||'',role:user.role,perms:{...(user.perms||ROLE_PERMS[user.role]||ROLE_PERMS.Admin)}};
   meSet(ME); DB.user={name:user.name,role:user.role}; loggedIn=true; authSet(true); current='dashboard';
   logAct('Login','Signed in ('+user.role+')'); save(); renderApp();
 }
-function logout(){ if(ME) logAct('Logout',''); save(); loggedIn=false; ME=null; authSet(false); meSet(null);
-  try{ if(window.fbAuth&&window.fbAuth.currentUser) window.fbAuth.signOut(); }catch(e){}
-  renderApp(); }
+async function logout(){ if(ME) logAct('Logout',''); save();
+  loggedIn=false; ME=null; authSet(false); meSet(null);
+  renderApp();
+  clearTimeout(CLOUD.pushT);
+  await cloudPush(false);                               // flush pending changes before signing out
+  await fbSignOutQuiet(); }
 /* Create a Firebase Auth account without disturbing the current session (secondary app). */
 function fbCreateAccount(email,password){
   return new Promise(resolve=>{
@@ -465,57 +562,37 @@ function fbCreateAccount(email,password){
       .then(()=>{ try{sec.auth().signOut();}catch(e){} try{sec.delete();}catch(e){} resolve({created:true}); })
       .catch(err=>{ try{sec.delete();}catch(e){} const c=(err&&err.code)||'';
         if(c==='auth/email-already-in-use') resolve({exists:true});
+        else if(c==='auth/weak-password') resolve({error:'Password must be at least 6 characters'});
         else resolve({error:(err&&err.message)||'Firebase account not created'}); });
   });
 }
-/* ---- Forgot password (client-side self-service via security question) ---- */
+/* ---- Forgot password: Firebase reset-link email only ---- */
 function forgotModal(){
   modal('Forgot Password',
-    `<div class="field"><label>Your Username or Email</label><input id="fg_user" placeholder="e.g. admin or you@email.com"></div>
-     <div class="muted" style="font-size:12px;margin-top:10px">If your account has an email on file, we'll email you a secure password-reset link.
-     Otherwise we'll verify your security question so you can set a new password.</div>`,
-    `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="forgotNext()">Continue →</button>`);
+    `<div class="field"><label>Your Email</label><input id="fg_user" type="email" placeholder="you@email.com"></div>
+     <div class="muted" style="font-size:12px;margin-top:10px">We'll email you a secure password-reset link. If your account has no email, ask the administrator.</div>`,
+    `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="forgotNext()">Send reset link →</button>`);
 }
 function forgotNext(){
   const idv=normKey(val('fg_user'));
-  if(!idv) return toast('Enter your username or email','err');
-  const u=findUserByLogin(idv);
-  if(!u) return toast('No account found','err');
-  // Real reset email via Firebase when the account has an email
-  if(u.email && window.fbAuth){
-    toast('Sending reset link…');
-    window.fbAuth.sendPasswordResetEmail(u.email).then(()=>{
-      logAct('Password reset email','Sent to '+u.email); save();
-      closeModal(); toast('Reset link sent to '+u.email,'ok');
-    }).catch(err=>{
-      const c=(err&&err.code)||'';
-      if(c==='auth/user-not-found'){ toast('No email account on file — using security question','err'); forgotSecurity(u); }
-      else if(c==='auth/network-request-failed'){ toast('Offline — using security question','err'); forgotSecurity(u); }
-      else toast((err&&err.message)||'Could not send reset email','err');
-    });
-    return;
-  }
-  forgotSecurity(u);
+  if(!idv) return toast('Enter your email','err');
+  const local=findUserByLogin(idv);
+  const email=idv.includes('@') ? idv : (local&&local.email ? normKey(local.email) : '');
+  if(!email) return toast('No email on file — ask the administrator to reset your access','err');
+  if(!window.fbAuth) return toast('Password reset needs an internet connection','err');
+  sendResetLink(email,true);
 }
-function forgotSecurity(u){
-  if(!u.secQ||!u.secA) return toast('No security question set — ask your admin to reset it','err');
-  closeModal();
-  modal('Reset Password — '+u.name,
-    `<div class="field"><label>Security Question</label><div class="static-field">${esc(u.secQ)}</div></div>
-     <div class="field" style="margin-top:12px"><label>Your Answer *</label><input id="fg_ans" placeholder="Your answer"></div>
-     <div class="field" style="margin-top:12px"><label>New Password *</label>
-       <div class="pwd-wrap"><input id="fg_new" type="password" placeholder="At least 4 characters"><button type="button" class="pwd-eye" onclick="togglePwd('fg_new',this)" tabindex="-1">👁</button></div></div>
-     <div class="field" style="margin-top:12px"><label>Confirm New Password *</label><input id="fg_new2" type="password"></div>`,
-    `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn green" onclick="forgotReset('${u.id}')">Reset Password</button>`);
-}
-function forgotReset(id){
-  const u=(DB.users||[]).find(x=>x.id===id); if(!u) return;
-  const ans=val('fg_ans'), np=document.getElementById('fg_new').value, np2=document.getElementById('fg_new2').value;
-  if(hashStr(normKey(ans))!==u.secA) return toast('Security answer is incorrect','err');
-  if(!np||np.length<4) return toast('New password must be at least 4 characters','err');
-  if(np!==np2) return toast('Passwords do not match','err');
-  u.pwd=hashStr(np); logAct('Password reset','Self-service reset — '+u.username); save(); closeModal();
-  toast('Password updated — please sign in with your new password','ok');
+function sendResetLink(email,fromLogin){
+  toast('Sending reset link…');
+  window.fbAuth.sendPasswordResetEmail(email).then(()=>{
+    if(fromLogin) closeModal();
+    toast('If '+email+' has an account, a reset link has been sent','ok');
+  }).catch(err=>{
+    const c=(err&&err.code)||'';
+    if(c==='auth/user-not-found'){ if(fromLogin) closeModal(); toast('If '+email+' has an account, a reset link has been sent','ok'); }
+    else if(c==='auth/network-request-failed') toast('Offline — try again when connected','err');
+    else toast('Could not send reset email — try again','err');
+  });
 }
 
 /* ---------------- Shell ---------------- */
@@ -1714,65 +1791,64 @@ function renderUsers(){
     <table class="table"><thead><tr><th>Name</th><th>Login</th><th>Email</th><th>Role</th><th>Access</th><th>Status</th><th class="right"></th></tr></thead><tbody>
     ${users.map(u=>{const n=Object.values(u.perms||{}).filter(Boolean).length;
       return `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.username)||'-'}</td>
-      <td>${u.email?(esc(u.email)+' <span class="pill nogst">Cloud</span>'):'<span class="muted">—</span>'}</td><td>${esc(u.role)}</td>
+      <td>${u.email?esc(u.email):'<span class="pill due">No email — cannot sign in</span>'}</td><td>${esc(u.role)}</td>
       <td>${n} of ${Object.keys(PERM_LABELS).length} modules</td>
       <td>${u.active?'<span class="pill paid">Active</span>':'<span class="pill due">Disabled</span>'}</td>
       <td class="right"><button class="btn ghost sm" onclick="userModal('${u.id}')">✎ Edit</button>${u.username==='admin'?'':`<button class="btn danger sm" onclick="delUser('${u.id}')">✕</button>`}</td></tr>`;}).join('')}
     </tbody></table></div></div>`;
 }
 function userModal(id){
-  const u=id?DB.users.find(x=>x.id===id):{name:'',username:'',role:'Accountant',active:true,perms:{...ROLE_PERMS.Accountant},secQ:'In which town is the plant located?'};
+  const u=id?DB.users.find(x=>x.id===id):{name:'',username:'',email:'',role:'Accountant',active:true,perms:{...ROLE_PERMS.Accountant}};
   modal((id?'Edit':'Add')+' User',
    `<div class="form-grid">
       <div class="field"><label>Full Name *</label><input id="us_name" value="${esc(u.name)}"></div>
       <div class="field"><label>Login Username *</label><input id="us_user" value="${esc(u.username)}"></div>
-      <div class="field full"><label>Email (enables email login &amp; reset-link)</label><input id="us_email" type="email" value="${esc(u.email)}" placeholder="staff@email.com — optional"></div>
+      <div class="field full"><label>Email * (used to sign in &amp; reset password)</label><input id="us_email" type="email" value="${esc(u.email)}" placeholder="staff@email.com"></div>
       <div class="field"><label>Role (preset)</label><select id="us_role" onchange="usRole()">${['Admin','Accountant','Auditor'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select></div>
       <div class="field"><label>Status</label><select id="us_active"><option value="1" ${u.active!==false?'selected':''}>Active</option><option value="0" ${u.active===false?'selected':''}>Disabled</option></select></div>
-      <div class="field"><label>${id?'Reset Password (blank = keep)':'Password *'}</label><input id="us_pwd" type="password" placeholder="${id?'blank = keep current':'set a login password'}"></div>
-      <div class="field"><label>Security Question</label><input id="us_secq" value="${esc(u.secQ)}" placeholder="e.g. Your first vehicle number?"></div>
-      <div class="field full"><label>Security Answer ${id?'(blank = keep)':'*'}</label><input id="us_seca" placeholder="${id?'blank = keep current':'used for password recovery'}"></div>
+      <div class="field full"><label>${id?'Password':'Password * (min 6 characters)'}</label>${id
+        ? `<div class="muted" style="font-size:12px">${u.email?`To change it, send a reset link: <a class="link" onclick="sendUserReset('${u.id}')">Email reset link</a>`:'For a user without an email, enter an email and a password below to give them a sign-in account.'}</div>${u.email?'':'<input id="us_pwd" type="password" placeholder="set a login password" style="margin-top:6px">'}`
+        : '<input id="us_pwd" type="password" placeholder="set a login password">'}</div>
     </div>
-    <div class="muted" style="font-size:11px;margin-top:8px">Add an email <b>and</b> a password to create a cloud account — that user can then sign in with their email and use the "Forgot password" reset-link.</div>
     <label style="display:block;margin:14px 0 6px">Module Permissions</label>
     <div id="us_perms" class="permgrid">${Object.keys(PERM_LABELS).map(k=>`<label class="permchk"><input type="checkbox" data-k="${k}" ${u.perms&&u.perms[k]?'checked':''}> ${PERM_LABELS[k]}</label>`).join('')}</div>`,
    `<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveUser('${id||''}')">Save</button>`);
 }
+function sendUserReset(id){
+  const u=(DB.users||[]).find(x=>x.id===id); if(!u||!u.email) return;
+  if(!window.fbAuth) return toast('Password reset needs an internet connection','err');
+  sendResetLink(normKey(u.email),false);
+}
 function usRole(){ const base=ROLE_PERMS[document.getElementById('us_role').value]||{}; document.querySelectorAll('#us_perms input').forEach(cb=>{cb.checked=!!base[cb.dataset.k];}); }
-function saveUser(id){
+async function saveUser(id){
   if(!guardEdit())return;
   const name=val('us_name'),username=val('us_user'),role=val('us_role'),active=val('us_active')==='1';
   const email=normKey(val('us_email'));
   const pwd=document.getElementById('us_pwd')?document.getElementById('us_pwd').value:'';
-  const secQ=val('us_secq'), secA=val('us_seca');
   if(!name||!username)return toast('Name and username required','err');
-  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Enter a valid email address','err');
+  if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return toast('Enter a valid email address — it is needed to sign in','err');
   if((DB.users||[]).some(u=>normKey(u.username)===normKey(username)&&u.id!==id)) return toast('That username is already taken','err');
-  if(email && (DB.users||[]).some(u=>u.email&&normKey(u.email)===email&&u.id!==id)) return toast('That email is already used by another user','err');
+  if((DB.users||[]).some(u=>u.email&&normKey(u.email)===email&&u.id!==id)) return toast('That email is already used by another user','err');
+  const existing=id?DB.users.find(x=>x.id===id):null;
+  const emailChanged=!existing || normKey(existing.email)!==email;
+  if(emailChanged){
+    // A new sign-in email needs its Firebase account first; never save a user who cannot sign in.
+    if(!window.fbApp) return toast('Adding a sign-in email needs an internet connection','err');
+    if(!pwd || pwd.length<6) return toast('Set a password of at least 6 characters for this email','err');
+    const res=await fbCreateAccount(email,pwd);
+    if(res.error) return toast('Not saved — '+res.error,'err');
+    if(res.skipped) return toast('Not saved — cloud sign-in is unavailable, try again when online','err');
+    if(res.exists) toast('This email already had a sign-in account — they keep their existing password','ok');
+  }
   const perms={}; document.querySelectorAll('#us_perms input').forEach(cb=>{perms[cb.dataset.k]=cb.checked?1:0;});
   DB.users=DB.users||[];
-  if(id){
-    const u=DB.users.find(x=>x.id===id); Object.assign(u,{name,username,role,active,email});
-    u.perms=perms;
-    if(pwd) u.pwd=hashStr(pwd);
-    if(secQ) u.secQ=secQ;
-    if(secA) u.secA=hashStr(normKey(secA));
-  } else {
-    if(!pwd) return toast('Set a password for the new user','err');
-    DB.users.push({id:uid('u'),name,username,email,role,active,perms,pwd:hashStr(pwd),secQ:secQ||'In which town is the plant located?',secA:hashStr(normKey(secA||'vkota'))});
-  }
-  logAct(id?'User updated':'User created',username+(email?(' <'+email+'>'):'')+' ('+role+')');
+  if(existing){ Object.assign(existing,{name,username,role,active,email}); existing.perms=perms; }
+  else DB.users.push({id:uid('u'),name,username,email,role,active,perms});
+  logAct(id?'User updated':'User created',username+' <'+email+'> ('+role+')');
   save();closeModal();toast('User saved','ok');renderUsers();
-  // Provision a cloud (Firebase) account in the background when email + password are given
-  if(email && pwd && window.fbApp){
-    fbCreateAccount(email,pwd).then(res=>{
-      if(res.created) toast('Cloud account created for '+email,'ok');
-      else if(res.exists) toast('Email already has a cloud account — linked','ok');
-      else if(res.error) toast('Saved locally. Cloud account: '+res.error,'err');
-    });
-  }
+  syncStaffAccess();
 }
-function delUser(id){ if(!guardEdit())return; if(confirm('Delete user?')){ DB.users=DB.users.filter(u=>u.id!==id); save(); renderUsers(); } }
+function delUser(id){ if(!guardEdit())return; if(confirm('Delete user?')){ DB.users=DB.users.filter(u=>u.id!==id); save(); renderUsers(); syncStaffAccess(); } }
 
 /* ================= PRODUCT INVENTORY ================= */
 function product(id){ return (DB.products||[]).find(p=>p.id===id)||{}; }
@@ -2615,4 +2691,21 @@ function toast(msg,type){
 /* ---------------- Boot ---------------- */
 renderApp();
 cloudBadge();
-cloudInit();
+/* Resume cloud sync for a signed-in session once Firebase restores its user.
+   An anonymous user left over from an older version is signed out. */
+if(window.fbAuth){
+  const stopWatch=window.fbAuth.onAuthStateChanged(async u=>{
+    stopWatch();
+    if(u && u.isAnonymous){ try{ await window.fbAuth.signOut(); }catch(e){} u=null; }
+    if(!loggedIn) return;
+    if(!u){
+      // Session from before this update (or an offline sign-in): ask for a proper
+      // sign-in when online so the cloud copy stays in sync. Local data is kept.
+      if(navigator.onLine){ toast('Please sign in again with your email','err'); logout(); }
+      else toast('Working offline on this device — changes will sync after you sign in online','err');
+      return;
+    }
+    const r=await cloudInit();
+    if(r==='denied'){ toast('Your access was removed — signing out','err'); logout(); }
+  });
+}
